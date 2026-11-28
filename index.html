@@ -89,6 +89,11 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--main);outline-o
 .donate .codeRow{display:flex;gap:10px;margin-top:14px}
 .donate .codeRow input{font:600 20px "Barlow",sans-serif}
 .donate .codeRow .btn{width:auto;flex:none;padding:10px 16px}
+.small{font-size:15px;color:var(--muted);margin-top:12px}
+.legal{margin-top:22px;color:var(--muted);font-size:14px;line-height:1.45}
+.legal h3{margin:14px 0 4px;font:700 18px "Barlow Condensed",sans-serif;color:var(--ink)}
+.legal p{margin:0 0 6px}
+.legal a{color:var(--main)}
 @media (prefers-reduced-motion:reduce){.display.done{animation:none}}
 </style>
 </head>
@@ -125,9 +130,9 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--main);outline-o
     <h2>Таймер по времени за 10 ₽</h2>
     <p>Задайте время «с» и «до», например с 10:20 до 10:30. Сверху покажется, сколько секунд осталось, и отсчёт сразу пойдёт.</p>
     <div id="locked">
-      <p>Чтобы получить доступ, переведите 10 ₽ по СБП на номер ниже (банк получателя «Озон Банк») и получите код у автора.</p>
-      <div class="phone" id="phone">+7 908 202-47-33</div>
-      <button class="btn alt" id="copy">Скопировать номер</button>
+      <p>Оплата онлайн через ЮKassa: СБП и банковские карты. Доступ открывается сразу после оплаты на этой же странице.</p>
+      <button class="btn" id="pay">Оплатить 10 ₽</button>
+      <p class="small">Уже есть код доступа? Введите его ниже.</p>
       <div class="codeRow">
         <input id="code" type="text" autocomplete="off" placeholder="Код доступа" aria-label="Код доступа">
         <button class="btn" id="unlock">Открыть</button>
@@ -141,6 +146,20 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--main);outline-o
       <button class="btn" id="runrange">Запустить по времени</button>
     </div>
     <div class="hint" id="hint" aria-live="polite"></div>
+  </section>
+
+  <section class="legal">
+    <h3>Что вы получаете</h3>
+    <p>Платная функция «Таймер по времени»: вы задаёте время начала и конца (например, с 10:20 до 10:30), сайт показывает, сколько секунд осталось, и запускает обратный отсчёт. Стоимость доступа: 10 ₽, разовый платёж. Это цифровая услуга, доставка не требуется: доступ открывается в браузере сразу после успешной оплаты. Базовый таймер в секундах бесплатный.</p>
+    <h3>Публичная оферта</h3>
+    <p>1. Исполнитель, Веселов Семён Владимирович (плательщик налога на профессиональный доход), предлагает любому лицу (Пользователю) приобрести доступ к функции «Таймер по времени» на этом сайте на условиях данной оферты.</p>
+    <p>2. Стоимость доступа 10 (десять) рублей. Оплата производится онлайн через сервис ЮKassa.</p>
+    <p>3. Акцептом оферты считается оплата. После успешной оплаты доступ предоставляется немедленно и действует в браузере, в котором выполнена оплата, без ограничения по времени.</p>
+    <p>4. Если после оплаты доступ не открылся по вине Исполнителя, Пользователь вправе написать на email из реквизитов. Исполнитель восстановит доступ или вернёт оплату в течение 10 дней.</p>
+    <p>5. Сайт предоставляется «как есть». Исполнитель не гарантирует работу без перерывов и не отвечает за последствия использования таймера.</p>
+    <p>6. Оферта действует с момента публикации на сайте. Исполнитель может изменить условия, новые условия действуют для будущих покупок.</p>
+    <h3>Контакты и реквизиты</h3>
+    <p>Веселов Семён Владимирович, самозанятый<br>ИНН 246214789850<br>Email: <a href="mailto:veselovsemen78@gmail.com">veselovsemen78@gmail.com</a></p>
   </section>
 </main>
 
@@ -235,7 +254,8 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--main);outline-o
     }
   });
 
-  $('copy').addEventListener('click',function(){
+  var copyBtn=$('copy');
+  if(copyBtn) copyBtn.addEventListener('click',function(){
     var text='+79082024733', hint=$('hint');
     function ok(){ hint.textContent='Номер скопирован'; }
     function fallback(){
@@ -247,6 +267,9 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--main);outline-o
     else fallback();
   });
 
+  $('pay').addEventListener('click',function(){
+    $('hint').textContent='Онлайн-оплата сейчас подключается. Попробуйте позже.';
+  });
   var PRO_HASH='205e021f28ef0822d60f776c4830f0579b5426b5febc4db1f684a82cd5d4b5b3';
   function showPro(){ $('locked').hidden=true; $('unlockedBox').hidden=false; }
   try{ if(localStorage.getItem('sec-pro')==='1') showPro(); }catch(e){}
