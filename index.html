@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Таймер в секундах</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#eaf0f1; --panel:#f8fbfb; --ink:#14323a; --muted:#5b747b;
+  --line:#c5d4d7; --main:#1f6f78; --on-main:#fff; --done:#d9432a;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1a1d; --panel:#16252a; --ink:#e4eef0; --muted:#8fa7ad;
+    --line:#2a4047; --main:#5cc1cb; --on-main:#08191c; --done:#ff7a5f;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1a1d; --panel:#16252a; --ink:#e4eef0; --muted:#8fa7ad;
+  --line:#2a4047; --main:#5cc1cb; --on-main:#08191c; --done:#ff7a5f;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font:400 17px/1.4 "Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+main{width:100%;max-width:440px}
+.display{
+  background:var(--panel);border:2px solid var(--line);border-radius:20px;
+  padding:28px 20px 22px;text-align:center;position:relative;overflow:hidden;
+  transition:border-color .2s;
+}
+.display.running{border-color:var(--main)}
+.display.done{border-color:var(--done);animation:flash .6s 3}
+@keyframes flash{50%{background:color-mix(in srgb,var(--done) 22%,var(--panel))}}
+.num{
+  font:700 clamp(88px,30vw,150px)/1 "Barlow Condensed","Arial Narrow",Impact,sans-serif;
+  font-variant-numeric:tabular-nums;letter-spacing:-.01em;word-break:break-all;
+}
+.done .num{color:var(--done)}
+.unit{color:var(--muted);font-size:18px;margin-top:2px}
+.bar{height:8px;background:var(--line);border-radius:4px;margin-top:20px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--main);transform-origin:left;transform:scaleX(1)}
+.done .bar i{background:var(--done)}
+.set{display:flex;gap:10px;margin:18px 0 12px}
+label{flex:1;display:block}
+label span{display:block;color:var(--muted);font-size:15px;margin-bottom:4px}
+input{
+  width:100%;font:600 28px "Barlow Condensed",sans-serif;padding:8px 14px;
+  background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:12px;
+  font-variant-numeric:tabular-nums;
+}
+input:focus-visible,button:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{
+  font:600 16px "Barlow",sans-serif;padding:8px 14px;border-radius:999px;cursor:pointer;
+  background:transparent;color:var(--ink);border:2px solid var(--line);
+}
+.chip:hover{border-color:var(--main)}
+.actions{display:flex;gap:10px}
+.btn{
+  flex:1;font:600 20px "Barlow",sans-serif;padding:15px;border-radius:14px;cursor:pointer;
+  border:2px solid var(--main);background:var(--main);color:var(--on-main);
+}
+.btn.alt{background:transparent;color:var(--main)}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.45;cursor:default}
+.donate{margin-top:26px;padding:18px;background:var(--panel);border:2px solid var(--line);border-radius:16px;text-align:center}
+.donate h2{margin:0 0 6px;font:700 24px "Barlow Condensed",sans-serif}
+.donate p{margin:0 0 12px;color:var(--muted);font-size:16px}
+.phone{font:700 32px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;margin-bottom:12px}
+.donate .btn{width:100%;flex:none;font-size:18px;padding:12px}
+.hint{margin-top:10px;font-size:14px;color:var(--muted);min-height:1.4em}
+.cap{font:600 18px/1.3 "Barlow",sans-serif;color:var(--muted);margin-bottom:8px}
+.cap:empty{display:none}
+.donate p{text-align:left}
+.donate .row{display:flex;gap:10px;margin-bottom:12px}
+.donate .row label span{text-align:left}
+.donate .row input{font-size:24px}
+.donate .codeRow{display:flex;gap:10px;margin-top:14px}
+.donate .codeRow input{font:600 20px "Barlow",sans-serif}
+.donate .codeRow .btn{width:auto;flex:none;padding:10px 16px}
+@media (prefers-reduced-motion:reduce){.display.done{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <section class="display" id="display" aria-live="off">
+    <div class="cap" id="cap"></div>
+    <div class="num" id="num">600</div>
+    <div class="unit" id="unit">секунд</div>
+    <div class="bar"><i id="fill"></i></div>
+  </section>
+
+  <div class="set">
+    <label><span>Сколько секунд</span>
+      <input id="secs" type="number" inputmode="numeric" min="1" max="999999" step="1" value="600">
+    </label>
+  </div>
+
+  <div class="presets" id="presets">
+    <button class="chip" data-s="10">10</button>
+    <button class="chip" data-s="30">30</button>
+    <button class="chip" data-s="60">60</button>
+    <button class="chip" data-s="300">300</button>
+    <button class="chip" data-s="600">600</button>
+    <button class="chip" data-s="3600">3600</button>
+  </div>
+
+  <div class="actions">
+    <button class="btn" id="go">Старт</button>
+    <button class="btn alt" id="reset">Сброс</button>
+  </div>
+
+  <section class="donate" id="pro">
+    <h2>Таймер по времени за 10 ₽</h2>
+    <p>Задайте время «с» и «до», например с 10:20 до 10:30. Сверху покажется, сколько секунд осталось, и отсчёт сразу пойдёт.</p>
+    <div id="locked">
+      <p>Чтобы получить доступ, переведите 10 ₽ по СБП на номер ниже (банк получателя «Озон Банк») и получите код у автора.</p>
+      <div class="phone" id="phone">+7 908 202-47-33</div>
+      <button class="btn alt" id="copy">Скопировать номер</button>
+      <div class="codeRow">
+        <input id="code" type="text" autocomplete="off" placeholder="Код доступа" aria-label="Код доступа">
+        <button class="btn" id="unlock">Открыть</button>
+      </div>
+    </div>
+    <div id="unlockedBox" hidden>
+      <div class="row">
+        <label><span>С</span><input id="from" type="time" step="1" value="10:20:00"></label>
+        <label><span>До</span><input id="to" type="time" step="1" value="10:30:00"></label>
+      </div>
+      <button class="btn" id="runrange">Запустить по времени</button>
+    </div>
+    <div class="hint" id="hint" aria-live="polite"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){return document.getElementById(id)};
+  var num=$('num'), unit=$('unit'), fill=$('fill'), disp=$('display'),
+      inp=$('secs'), go=$('go'), reset=$('reset');
+  var state='idle', total=600, leftMs=600000, endAt=0, timer=null, audio=null, rangeLabel='';
+
+  try{var saved=parseInt(localStorage.getItem('sec-timer'),10); if(saved>0) inp.value=saved;}catch(e){}
+
+  function word(n){
+    var a=n%100,b=n%10;
+    if(a>10&&a<20) return 'секунд';
+    if(b===1) return 'секунда';
+    if(b>=2&&b<=4) return 'секунды';
+    return 'секунд';
+  }
+  function readInput(){
+    var v=Math.floor(Number(inp.value));
+    if(!(v>=1)) v=1;
+    if(v>999999) v=999999;
+    return v;
+  }
+  function render(){
+    var s=Math.ceil(leftMs/1000);
+    if(state==='done') s=0;
+    num.textContent=s;
+    unit.textContent=word(s);
+    $('cap').textContent=rangeLabel?(rangeLabel+': осталось '+s+' '+word(s)):'';
+    fill.style.transform='scaleX('+Math.max(0,Math.min(1,leftMs/(total*1000)))+')';
+    disp.className='display'+(state==='running'?' running':'')+(state==='done'?' done':'');
+    document.title=(state==='idle'?'Таймер в секундах':(state==='done'?'Время вышло':s+' с'));
+    go.textContent=state==='running'?'Пауза':(state==='paused'?'Продолжить':'Старт');
+  }
+  function beep(){
+    try{
+      audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+      for(var i=0;i<3;i++){
+        var o=audio.createOscillator(), g=audio.createGain(), t=audio.currentTime+i*0.4;
+        o.frequency.value=880; o.connect(g); g.connect(audio.destination);
+        g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.4,t+0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+0.25);
+        o.start(t); o.stop(t+0.3);
+      }
+    }catch(e){}
+  }
+  function tick(){
+    leftMs=endAt-performance.now();
+    if(leftMs<=0){
+      leftMs=0; state='done'; clearInterval(timer); timer=null;
+      render(); beep();
+      if(navigator.vibrate){try{navigator.vibrate([200,100,200,100,200])}catch(e){}}
+      return;
+    }
+    render();
+  }
+  function start(){
+    if(state==='idle'||state==='done'){
+      total=readInput(); leftMs=total*1000;
+      try{localStorage.setItem('sec-timer',String(total))}catch(e){}
+    }
+    try{
+      audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+      if(audio.state==='suspended') audio.resume();
+    }catch(e){}
+    endAt=performance.now()+leftMs; state='running';
+    clearInterval(timer); timer=setInterval(tick,100); render();
+  }
+  function pause(){
+    leftMs=Math.max(0,endAt-performance.now());
+    state='paused'; clearInterval(timer); timer=null; render();
+  }
+  function doReset(){
+    clearInterval(timer); timer=null; state='idle'; rangeLabel='';
+    total=readInput(); leftMs=total*1000; render();
+  }
+
+  go.addEventListener('click',function(){ state==='running'?pause():start(); });
+  reset.addEventListener('click',doReset);
+  inp.addEventListener('input',function(){ if(state!=='running') doReset(); });
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ doReset(); start(); } });
+  $('presets').addEventListener('click',function(e){
+    var s=e.target.getAttribute('data-s');
+    if(!s) return;
+    inp.value=s; doReset(); start();
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.code==='Space' && document.activeElement!==inp && document.activeElement.tagName!=='BUTTON'){
+      e.preventDefault(); state==='running'?pause():start();
+    }
+  });
+
+  $('copy').addEventListener('click',function(){
+    var text='+79082024733', hint=$('hint');
+    function ok(){ hint.textContent='Номер скопирован'; }
+    function fallback(){
+      var t=document.createElement('input'); t.value=text; document.body.appendChild(t); t.select();
+      try{ document.execCommand('copy'); ok(); }catch(e){ hint.textContent='Не удалось скопировать, выделите номер вручную'; }
+      document.body.removeChild(t);
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(ok,fallback); }
+    else fallback();
+  });
+
+  var PRO_HASH='205e021f28ef0822d60f776c4830f0579b5426b5febc4db1f684a82cd5d4b5b3';
+  function showPro(){ $('locked').hidden=true; $('unlockedBox').hidden=false; }
+  try{ if(localStorage.getItem('sec-pro')==='1') showPro(); }catch(e){}
+  function sha(text){
+    return crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)).then(function(buf){
+      return Array.prototype.map.call(new Uint8Array(buf),function(b){return ('0'+b.toString(16)).slice(-2)}).join('');
+    });
+  }
+  $('unlock').addEventListener('click',function(){
+    var hint=$('hint'), code=$('code').value.trim();
+    if(!code){ hint.textContent='Введите код доступа'; return; }
+    if(!(window.crypto&&crypto.subtle)){ hint.textContent='Браузер не может проверить код. Откройте сайт по https'; return; }
+    sha(code).then(function(h){
+      if(h===PRO_HASH){ try{localStorage.setItem('sec-pro','1')}catch(e){} showPro(); hint.textContent=''; }
+      else hint.textContent='Код не подошёл. Проверьте его и попробуйте ещё раз';
+    });
+  });
+  function toSec(v){ var p=v.split(':').map(Number); return (p[0]||0)*3600+(p[1]||0)*60+(p[2]||0); }
+  function fmt(v){ var p=v.split(':'); return p[0]+':'+p[1]+':'+(p[2]||'00'); }
+  $('runrange').addEventListener('click',function(){
+    var f=$('from').value, t=$('to').value, hint=$('hint');
+    if(!f||!t){ hint.textContent='Укажите время «с» и «до»'; return; }
+    var d=toSec(t)-toSec(f);
+    if(d<0) d+=86400;
+    if(d===0){ hint.textContent='Время «с» и «до» совпадают'; return; }
+    hint.textContent='';
+    inp.value=d; doReset(); rangeLabel='С '+fmt(f)+' до '+fmt(t); start();
+  });
+
+  doReset();
+})();
+</script>
+</body>
+</html>
